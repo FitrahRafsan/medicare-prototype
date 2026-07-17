@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MEDICARE — Prototype Aplikasi Rumah Sakit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --primary:#0F5C5C;
+    --primary-dark:#0A4344;
+    --primary-light:#E8F5F2;
+    --accent:#FF6B5B;
+    --accent-dark:#E85644;
+    --bg:#F7FAF9;
+    --surface:#FFFFFF;
+    --text:#16282B;
+    --text-soft:#5C7A7A;
+    --border:#DCEAE7;
+    --radius:20px;
+    --shadow:0 10px 30px rgba(15,92,92,0.10);
+  }
+  [data-theme="dark"]{
+    --primary:#3CC9B0;
+    --primary-dark:#2CA792;
+    --primary-light:#123B3A;
+    --accent:#FF8A7A;
+    --accent-dark:#FF6B5B;
+    --bg:#0D1B1E;
+    --surface:#16282B;
+    --text:#EAF3F1;
+    --text-soft:#8FAFAC;
+    --border:#24393C;
+    --shadow:0 10px 30px rgba(0,0,0,0.35);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Inter',sans-serif;
+    background:#EFF3F2;
+    min-height:100vh;
+    display:flex; flex-direction:column; align-items:center;
+    padding:28px 16px 60px;
+    color:var(--text);
+  }
+  .demo-header{ text-align:center; margin-bottom:18px; max-width:420px; }
+  .demo-title{ font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:20px; color:#0F5C5C; }
+  .demo-title span{ font-weight:500; font-size:13px; color:#5C7A7A; display:block; margin-top:2px; }
+  .demo-sub{ margin-top:10px; font-size:12.5px; font-weight:600; color:#0F5C5C; background:#E8F5F2; display:inline-block; padding:5px 12px; border-radius:20px; }
+  .dots{ display:flex; gap:6px; justify-content:center; margin-top:12px; flex-wrap:wrap; max-width:360px; }
+  .dot{ width:9px; height:9px; border-radius:50%; background:#CBDEDB; cursor:pointer; transition:.2s; border:none; }
+  .dot.active{ background:#0F5C5C; width:22px; border-radius:6px; }
+  .dot.visited:not(.active){ background:#8FBFB8; }
+
+  .toolbar{ display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:20px; flex-wrap:wrap; }
+  .tool-group{ display:flex; align-items:center; gap:2px; background:#fff; border:1px solid #DCEAE7; border-radius:12px; padding:4px; box-shadow:0 2px 8px rgba(15,92,92,0.06); }
+  .tool-btn{
+    display:flex; align-items:center; gap:6px; padding:8px 12px; border-radius:9px;
+    background:transparent; border:none; color:#0F5C5C; font-size:12.5px; font-weight:700;
+    font-family:'Inter',sans-serif; cursor:pointer; transition:.15s;
+  }
+  .tool-btn:hover:not(:disabled){ background:#E8F5F2; }
+  .tool-btn:active:not(:disabled){ transform:scale(.94); }
+  .tool-btn:disabled{ opacity:.35; cursor:not-allowed; }
+  .tool-btn svg{ width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .tool-divider{ width:1px; height:20px; background:#DCEAE7; margin:0 2px; }
+  .zoom-label{ font-size:12px; font-weight:800; color:#0F5C5C; min-width:38px; text-align:center; }
+
+  .phone-wrap{ display:flex; justify-content:center; width:100%; padding-bottom:8px; }
+  .phone{
+    width:375px; height:812px; background:var(--bg);
+    border-radius:46px; border:10px solid #16282B;
+    box-shadow:0 25px 60px rgba(15,40,40,0.35);
+    position:relative; overflow:hidden; flex-shrink:0;
+    transform-origin:top center; transition:transform .18s ease;
+  }
+  .notch{
+    position:absolute; top:0; left:50%; transform:translateX(-50%);
+    width:150px; height:26px; background:#16282B; border-radius:0 0 16px 16px; z-index:50;
+  }
+  .screens{ position:relative; width:100%; height:100%; }
+  .screen{
+    position:absolute; inset:0; display:none; flex-direction:column;
+    background:var(--bg); color:var(--text); opacity:0; transition:opacity .18s ease;
+  }
+  .screen.active{ display:flex; opacity:1; }
+
+  .status{ height:26px; flex-shrink:0; }
+  .scroll{ flex:1; overflow-y:auto; -ms-overflow-style:none; scrollbar-width:none; }
+  .scroll::-webkit-scrollbar{ display:none; }
+
+  h1,h2,h3{ font-family:'Plus Jakarta Sans',sans-serif; color:var(--text); }
+  .icon{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; }
+  .icon-lg{ width:28px; height:28px; }
+  .icon-sm{ width:16px; height:16px; }
+
+  button{ font-family:inherit; cursor:pointer; border:none; }
+  .btn-primary{
+    background:var(--primary); color:#fff; font-weight:700; font-size:15px;
+    padding:15px; border-radius:14px; width:100%; letter-spacing:.2px;
+    transition:.15s;
+  }
+  .btn-primary:active{ transform:scale(.98); background:var(--primary-dark); }
+  .btn-accent{ background:var(--accent); color:#fff; }
+  .btn-accent:active{ background:var(--accent-dark); }
+  .btn-ghost{
+    background:transparent; color:var(--primary); font-weight:600; font-size:14px;
+    width:100%; padding:12px; border:1.5px solid var(--border); border-radius:14px;
+  }
+  .field{ margin-bottom:14px; }
+  .field label{ font-size:12.5px; font-weight:600; color:var(--text-soft); display:block; margin-bottom:6px; }
+  .field input{
+    width:100%; padding:13px 14px; border-radius:12px; border:1.5px solid var(--border);
+    background:var(--surface); font-size:14px; color:var(--text); font-family:inherit;
+  }
+  .field input:focus{ outline:none; border-color:var(--primary); }
+
+  .pulse-divider{ width:100%; height:22px; opacity:.9; }
+  .pulse-divider path{ fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+  /* ---------- SPLASH ---------- */
+  #s-splash{ background:var(--primary); align-items:center; justify-content:center; color:#fff; cursor:pointer; }
+  .splash-logo{ width:86px; height:86px; border-radius:24px; background:rgba(255,255,255,.14); display:flex; align-items:center; justify-content:center; margin-bottom:18px; }
+  .splash-name{ font-family:'Plus Jakarta Sans',sans-serif; font-weight:800; font-size:30px; letter-spacing:.5px; }
+  .splash-tag{ font-size:13px; opacity:.85; margin-top:6px; }
+  .splash-hint{ position:absolute; bottom:38px; font-size:12px; opacity:.75; }
+  .splash-pulse{ width:180px; margin-top:34px; color:#fff; opacity:.85; }
+
+  /* ---------- AUTH ---------- */
+  .auth-top{ background:var(--primary); padding:38px 26px 30px; border-radius:0 0 36px 36px; color:#fff; }
+  .auth-top .pulse-divider{ color:rgba(255,255,255,.55); margin-top:14px; }
+  .auth-body{ padding:26px; flex:1; }
+  .auth-link{ text-align:center; font-size:13.5px; color:var(--text-soft); margin-top:18px; }
+  .auth-link b{ color:var(--primary); }
+  .back-btn{ width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; color:#fff; margin-bottom:16px; }
+
+  /* ---------- DASHBOARD ---------- */
+  .topbar{ padding:34px 20px 0; display:flex; justify-content:space-between; align-items:flex-start; }
+  .greet-label{ font-size:12.5px; color:var(--text-soft); }
+  .greet-name{ font-size:19px; font-weight:700; margin-top:2px; }
+  .bell-btn{ width:38px; height:38px; border-radius:12px; background:var(--surface); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--primary); position:relative; }
+  .bell-dot{ width:7px; height:7px; background:var(--accent); border-radius:50%; position:absolute; top:8px; right:9px; }
+  .search-bar{ margin:16px 20px 0; display:flex; align-items:center; gap:8px; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:12px 14px; color:var(--text-soft); }
+  .search-bar span{ font-size:13.5px; }
+
+  .sos-card{ margin:16px 20px 0; background:linear-gradient(120deg,var(--accent),var(--accent-dark)); border-radius:18px; padding:16px 18px; display:flex; align-items:center; gap:12px; color:#fff; text-decoration:none; cursor:pointer; transition:transform .12s ease, opacity .12s ease; }
+  .sos-card:active{ transform:scale(.97); opacity:.9; }
+  .sos-icon{ width:42px; height:42px; border-radius:12px; background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center; }
+  .sos-text b{ display:block; font-size:14.5px; }
+  .sos-text span{ font-size:11.5px; opacity:.9; }
+
+  .quick-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:18px 20px 0; }
+  .quick-item{ background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:12px 6px; display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .quick-item .qicon{ width:36px; height:36px; border-radius:10px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; }
+  .quick-item span{ font-size:10.5px; font-weight:600; text-align:center; color:var(--text-soft); }
+
+  .section-head{ display:flex; justify-content:space-between; align-items:center; margin:22px 20px 10px; }
+  .section-head h2{ font-size:15px; }
+  .section-head a{ font-size:12px; color:var(--primary); font-weight:600; }
+
+  .appt-card{ margin:0 20px; background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:16px; }
+  .appt-top{ display:flex; gap:12px; align-items:center; }
+  .avatar{ width:46px; height:46px; border-radius:14px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; }
+  .appt-doc b{ font-size:14px; display:block; }
+  .appt-doc span{ font-size:11.5px; color:var(--text-soft); }
+  .appt-meta{ display:flex; gap:14px; margin-top:14px; padding-top:14px; border-top:1px dashed var(--border); }
+  .appt-meta div{ display:flex; align-items:center; gap:6px; font-family:'Roboto Mono',monospace; font-size:11.5px; color:var(--text-soft); }
+  .more-note{ font-size:11px; font-weight:600; color:var(--primary); margin-top:10px; }
+  .appt-cta{ margin-top:14px; width:100%; padding:11px; border-radius:12px; }
+
+  .tip-card{ margin:14px 20px 0; background:var(--primary-light); border-radius:16px; padding:14px 16px; display:flex; gap:10px; align-items:flex-start; }
+  .tip-card p{ font-size:12px; color:var(--text-soft); line-height:1.5; }
+  .tip-card b{ display:block; font-size:13px; margin-bottom:2px; color:var(--text); }
+
+  .tabbar{ display:flex; border-top:1px solid var(--border); background:var(--surface); padding:10px 8px 14px; flex-shrink:0; }
+  .tab{ flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; color:var(--text-soft); }
+  .tab span{ font-size:10px; font-weight:600; }
+  .tab.active{ color:var(--primary); }
+
+  /* ---------- MENU / POLIKLINIK ---------- */
+  .page-head{ padding:34px 20px 20px; display:flex; align-items:center; gap:12px; }
+  .page-head h1{ font-size:18px; }
+  .chip-row{ display:flex; gap:8px; padding:0 20px 4px; overflow-x:auto; }
+  .chip{ padding:8px 15px; border-radius:20px; background:var(--surface); border:1px solid var(--border); font-size:12px; font-weight:600; color:var(--text-soft); white-space:nowrap; }
+  .chip.active{ background:var(--primary); color:#fff; border-color:var(--primary); }
+
+  .poli-list{ padding:16px 20px 20px; display:flex; flex-direction:column; gap:12px; }
+  .poli-item{ display:flex; align-items:center; gap:12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:13px; text-align:left; }
+  .poli-icon{ width:44px; height:44px; border-radius:12px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .poli-info{ flex:1; }
+  .poli-info b{ font-size:13.5px; display:block; }
+  .poli-info span{ font-size:11.5px; color:var(--text-soft); }
+
+  /* ---------- DETAIL ---------- */
+  .detail-hero{ background:var(--primary); padding:34px 20px 60px; border-radius:0 0 30px 30px; color:#fff; position:relative; }
+  .detail-hero .back-btn{ margin-bottom:0; }
+  .detail-card{ margin:-42px 20px 0; background:var(--surface); border-radius:18px; padding:18px; box-shadow:var(--shadow); position:relative; z-index:2; text-align:center; }
+  .detail-avatar{ width:64px; height:64px; border-radius:18px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; margin:-50px auto 10px; border:4px solid var(--surface); }
+  .detail-card b{ font-size:15.5px; }
+  .detail-card .spec{ font-size:12px; color:var(--text-soft); margin-top:2px; }
+  .stars{ display:flex; justify-content:center; gap:4px; margin-top:8px; color:#F5A623; }
+  .stars span{ font-size:11.5px; color:var(--text-soft); margin-left:4px; }
+  .detail-body{ padding:18px 20px; }
+  .detail-body h3{ font-size:13px; margin-bottom:8px; }
+  .detail-body p{ font-size:12.5px; color:var(--text-soft); line-height:1.6; margin-bottom:18px; }
+  .schedule-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:18px; }
+  .schedule-chip{ padding:8px 12px; border-radius:10px; background:var(--primary-light); color:var(--primary); font-size:11.5px; font-weight:700; font-family:'Roboto Mono',monospace; }
+  .sticky-bottom{ padding:16px 20px 22px; border-top:1px solid var(--border); background:var(--surface); flex-shrink:0; }
+
+  /* ---------- PROFILE ---------- */
+  .profile-hero{ background:var(--primary); padding:34px 20px 40px; border-radius:0 0 30px 30px; color:#fff; display:flex; justify-content:space-between; align-items:flex-start; }
+  .profile-avatar-row{ display:flex; gap:12px; align-items:center; margin-top:6px; }
+  .profile-avatar{ width:58px; height:58px; border-radius:16px; background:rgba(255,255,255,.2); display:flex; align-items:center; justify-content:center; font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; font-size:20px; }
+  .profile-name{ font-size:16.5px; font-weight:700; }
+  .profile-id{ font-size:11.5px; opacity:.85; font-family:'Roboto Mono',monospace; margin-top:2px; }
+  .menu-list{ margin:-20px 20px 0; background:var(--surface); border-radius:18px; box-shadow:var(--shadow); overflow:hidden; }
+  .menu-row{ display:flex; align-items:center; gap:13px; padding:15px 16px; border-bottom:1px solid var(--border); width:100%; text-align:left; background:transparent; color:var(--text); }
+  .menu-row:last-child{ border-bottom:none; }
+  .menu-row .micon{ width:36px; height:36px; border-radius:10px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; }
+  .menu-row span{ flex:1; font-size:13.5px; font-weight:500; }
+  .menu-row .arrow{ color:var(--text-soft); }
+  .logout-row{ margin:16px 20px 0; }
+  .logout-row button{ width:100%; padding:14px; border-radius:14px; background:transparent; border:1.5px solid #FFD9D3; color:var(--accent-dark); font-weight:700; font-size:13.5px; display:flex; align-items:center; justify-content:center; gap:8px; }
+
+  /* ---------- SETTINGS ---------- */
+  .settings-group{ margin:6px 20px 18px; }
+  .settings-group h3{ font-size:11.5px; text-transform:uppercase; letter-spacing:.6px; color:var(--text-soft); margin:0 4px 8px; }
+  .settings-card{ background:var(--surface); border-radius:16px; overflow:hidden; box-shadow:var(--shadow); }
+  .settings-row{ display:flex; align-items:center; gap:12px; padding:14px 16px; border-bottom:1px solid var(--border); }
+  .settings-row:last-child{ border-bottom:none; }
+  .settings-row .micon{ width:34px; height:34px; border-radius:10px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; }
+  .settings-row span{ flex:1; font-size:13px; font-weight:500; }
+  .toggle{ width:42px; height:24px; border-radius:20px; background:var(--border); position:relative; flex-shrink:0; transition:.2s; }
+  .toggle::after{ content:""; position:absolute; width:18px; height:18px; border-radius:50%; background:#fff; top:3px; left:3px; transition:.2s; box-shadow:0 1px 3px rgba(0,0,0,.2); }
+  .toggle.on{ background:var(--primary); }
+  .toggle.on::after{ left:21px; }
+  .settings-version{ text-align:center; font-size:11px; color:var(--text-soft); margin-top:10px; }
+
+  .demo-hint{ max-width:400px; text-align:center; font-size:12px; color:#6B8785; margin-top:18px; line-height:1.5; }
+
+  /* ---------- AUTH EXTRA ---------- */
+  .field-error{ font-size:11.5px; color:var(--accent-dark); margin:-8px 0 12px; min-height:14px; }
+  .field-success{ font-size:11.5px; color:var(--primary); margin:-8px 0 12px; min-height:14px; font-weight:600; }
+  .field input.err{ border-color:var(--accent); }
+  .toast{ position:absolute; left:20px; right:20px; top:14px; background:var(--primary); color:#fff; font-size:12.5px; font-weight:600; padding:11px 14px; border-radius:12px; z-index:80; box-shadow:var(--shadow); display:none; text-align:center; }
+  .toast.show{ display:block; }
+
+  /* ---------- SCHEDULE PICKER ---------- */
+  .schedule-chip{ cursor:pointer; border:1.5px solid transparent; transition:.15s; }
+  .schedule-chip.selected{ background:var(--primary); color:#fff; border-color:var(--primary); }
+  .slot-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:6px; }
+  .slot-chip{ padding:9px 6px; border-radius:10px; background:var(--surface); border:1.5px solid var(--border); font-size:12px; font-weight:700; font-family:'Roboto Mono',monospace; color:var(--text); text-align:center; cursor:pointer; }
+  .slot-chip.selected{ background:var(--accent); color:#fff; border-color:var(--accent); }
+  .slot-hint{ font-size:11.5px; color:var(--text-soft); margin:2px 0 14px; }
+  .btn-primary:disabled{ opacity:.4; cursor:not-allowed; }
+
+  /* ---------- EMPTY STATE ---------- */
+  .empty-card{ margin:0 20px; background:var(--surface); border:1.5px dashed var(--border); border-radius:18px; padding:26px 18px; text-align:center; }
+  .empty-card .micon{ width:44px; height:44px; border-radius:12px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; margin:0 auto 10px; }
+  .empty-card b{ font-size:13.5px; display:block; margin-bottom:4px; }
+  .empty-card p{ font-size:12px; color:var(--text-soft); margin-bottom:14px; line-height:1.5; }
+
+  /* ---------- SUBPAGE CONTENT ---------- */
+  .info-card{ margin:0 20px 14px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:16px; }
+  .info-row{ display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-bottom:1px solid var(--border); gap:10px; }
+  .info-row:last-child{ border-bottom:none; }
+  .info-row .lbl{ font-size:12px; color:var(--text-soft); }
+  .info-row .val{ font-size:13px; font-weight:600; text-align:right; }
+  .sub-title{ font-size:12px; font-weight:700; color:var(--text-soft); text-transform:uppercase; letter-spacing:.5px; margin:18px 20px 8px; }
+  .history-item{ margin:0 20px 12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; }
+  .history-item .h-top{ display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+  .history-item b{ font-size:13.5px; }
+  .history-item .h-date{ font-size:11px; font-family:'Roboto Mono',monospace; color:var(--text-soft); }
+  .history-item p{ font-size:12px; color:var(--text-soft); line-height:1.5; }
+  .tag-pill{ display:inline-block; font-size:10.5px; font-weight:700; padding:3px 9px; border-radius:20px; background:var(--primary-light); color:var(--primary); margin-top:6px; }
+  .pay-card{ margin:0 20px 12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; display:flex; align-items:center; gap:12px; }
+  .pay-card .micon{ width:40px; height:40px; border-radius:10px; background:var(--primary-light); color:var(--primary); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .pay-card b{ font-size:13px; display:block; }
+  .pay-card span{ font-size:11px; color:var(--text-soft); }
+  .add-card-btn{ margin:0 20px; padding:13px; border-radius:14px; border:1.5px dashed var(--border); background:transparent; color:var(--primary); font-weight:700; font-size:13px; width:calc(100% - 40px); }
+  .help-item{ margin:0 20px 12px; background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:14px 16px; }
+  .help-item b{ font-size:13px; display:block; margin-bottom:4px; }
+  .help-item p{ font-size:12px; color:var(--text-soft); line-height:1.5; }
+  .contact-card{ margin:0 20px 14px; background:linear-gradient(120deg,var(--primary),var(--primary-dark)); border-radius:16px; padding:16px; color:#fff; display:flex; align-items:center; gap:12px; }
+  .contact-card .micon{ width:40px; height:40px; border-radius:10px; background:rgba(255,255,255,.18); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .contact-card b{ font-size:13px; display:block; }
+  .contact-card span{ font-size:11px; opacity:.85; }
+  .bpjs-banner{ margin:0 20px 14px; background:var(--primary-light); border-radius:14px; padding:12px 14px; display:flex; gap:10px; align-items:flex-start; }
+  .bpjs-banner p{ font-size:11.5px; color:var(--text-soft); line-height:1.5; }
+</style>
+</head>
+<body>
+
+<div class="demo-header">
+  <div class="demo-title">MEDICARE <span>Prototype interaktif — Tema Rumah Sakit</span></div>
+  <div class="demo-sub" id="screenLabel">1 / 8 — Splash Screen</div>
+  <div class="dots" id="dots"></div>
+</div>
+
+<div class="toolbar">
+  <div class="tool-group">
+    <button class="tool-btn" id="undoBtn" onclick="undo()" title="Undo (Ctrl+Z)">
+      <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 010 11H11"/></svg>
+      Undo
+    </button>
+    <div class="tool-divider"></div>
+    <button class="tool-btn" id="redoBtn" onclick="redo()" title="Redo (Ctrl+Y)">
+      Redo
+      <svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg>
+    </button>
+  </div>
+  <div class="tool-group">
+    <button class="tool-btn" id="zoomOutBtn" onclick="zoomOut()" title="Zoom Out (-)">
+      <svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <div class="zoom-label" id="zoomLabel">100%</div>
+    <button class="tool-btn" id="zoomInBtn" onclick="zoomIn()" title="Zoom In (+)">
+      <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <div class="tool-divider"></div>
+    <button class="tool-btn" onclick="zoomReset()" title="Reset Zoom">Reset</button>
+  </div>
+</div>
+
+<div class="phone-wrap">
+<div class="phone" id="phone">
+  <div class="notch"></div>
+  <div class="screens">
+
+    <!-- 1. SPLASH -->
+    <section class="screen active" id="s-splash" onclick="go('login')">
+      <div class="splash-logo">
+        <svg class="icon-lg" viewBox="0 0 24 24" style="width:40px;height:40px;stroke:#fff"><path d="M12 21s-7.5-4.6-10-9.5C.4 7.9 2.6 4 6.5 4 8.8 4 10.8 5.2 12 7c1.2-1.8 3.2-3 5.5-3 3.9 0 6.1 3.9 4.5 7.5C19.5 16.4 12 21 12 21z"/><path d="M4 12h3.5l1.5-3 2 6 1.5-3H20"/></svg>
+      </div>
+      <div class="splash-name">MEDI<span style="color:#8FE0D2">CARE</span></div>
+      <div class="splash-tag">Kesehatan Anda, Prioritas Kami</div>
+      <svg class="splash-pulse pulse-divider" viewBox="0 0 200 22"><path d="M0 11h40l8-9 10 18 8-14 6 5h30l6-9 8 15 6-6h78"/></svg>
+      <div class="splash-hint">Ketuk layar untuk melanjutkan →</div>
+    </section>
+
+    <!-- 2. LOGIN -->
+    <section class="screen" id="s-login">
+      <div class="auth-top" style="position:relative;">
+        <div class="toast" id="loginToast"></div>
+        <h1 style="font-size:22px;">Selamat Datang</h1>
+        <p style="font-size:12.5px;opacity:.85;margin-top:4px;">Masuk untuk mengelola janji temu dan rekam medis Anda</p>
+        <svg class="pulse-divider" viewBox="0 0 200 22"><path d="M0 11h40l8-9 10 18 8-14 6 5h30l6-9 8 15 6-6h78"/></svg>
+      </div>
+      <div class="auth-body scroll">
+        <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="nama@email.com"></div>
+        <div class="field"><label>Kata Sandi</label><input type="password" id="loginPassword" placeholder="••••••••"></div>
+        <div class="field-error" id="loginError"></div>
+        <p style="text-align:right;font-size:12px;color:var(--primary);font-weight:600;margin-bottom:20px;">Lupa Kata Sandi?</p>
+        <button class="btn-primary" onclick="loginUser()">Masuk</button>
+        <p class="auth-link">Belum punya akun? <b onclick="go('register')" style="cursor:pointer;">Daftar Akun Baru</b></p>
+        <p style="text-align:center;font-size:11px;color:var(--text-soft);margin-top:16px;">Akun demo: ayu@medicare.id / sehat123</p>
+      </div>
+    </section>
+
+    <!-- 3. REGISTRASI -->
+    <section class="screen" id="s-register">
+      <div class="auth-top" style="padding-top:34px;position:relative;">
+        <div class="back-btn" onclick="go('login')"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+        <h1 style="font-size:20px;">Buat Akun Baru</h1>
+        <p style="font-size:12px;opacity:.85;margin-top:4px;">Lengkapi data diri untuk mulai menggunakan MEDICARE</p>
+      </div>
+      <div class="auth-body scroll" style="padding-top:20px;">
+        <div class="field"><label>Nama Lengkap</label><input id="regName" placeholder="Sesuai KTP"></div>
+        <div class="field"><label>Email</label><input type="email" id="regEmail" placeholder="nama@email.com"></div>
+        <div class="field"><label>No. Telepon</label><input id="regPhone" placeholder="08xx xxxx xxxx"></div>
+        <div class="field"><label>Kata Sandi</label><input type="password" id="regPassword" placeholder="Minimal 8 karakter"></div>
+        <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:8px;">
+          <input type="checkbox" id="regAgree" style="margin-top:3px;">
+          <span style="font-size:11.5px;color:var(--text-soft);">Saya menyetujui Syarat & Ketentuan serta Kebijakan Privasi MEDICARE</span>
+        </div>
+        <div class="field-error" id="regError"></div>
+        <button class="btn-primary" onclick="registerUser()">Daftar</button>
+        <p class="auth-link">Sudah punya akun? <b onclick="go('login')" style="cursor:pointer;">Masuk di sini</b></p>
+      </div>
+    </section>
+
+    <!-- 4. DASHBOARD -->
+    <section class="screen" id="s-dashboard">
+      <div class="scroll">
+        <div class="topbar">
+          <div><div class="greet-label" id="greetLabel">Selamat pagi 👋</div><div class="greet-name" id="greetName">Ayu Lestari</div></div>
+        </div>
+        <div class="toast" id="dashToast"></div>
+        <a href="tel:119" class="sos-card" onclick="callIGD()">
+          <div class="sos-icon"><svg class="icon" viewBox="0 0 24 24" style="stroke:#fff"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2C9.5 21 3 14.5 3 6a2 2 0 012-2z"/></svg></div>
+          <div class="sos-text"><b>Panggilan Darurat</b><span>Hubungi IGD dalam 1 ketukan</span></div>
+        </a>
+
+        <div class="quick-grid">
+          <div class="quick-item" onclick="go('menu')"><div class="qicon"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div><span>Buat Janji</span></div>
+          <div class="quick-item" onclick="go('riwayat')"><div class="qicon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg></div><span>Rekam Medis</span></div>
+          <div class="quick-item" onclick="go('hasillab')"><div class="qicon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 3H5a2 2 0 00-2 2v4M15 3h4a2 2 0 012 2v4M9 21H5a2 2 0 01-2-2v-4M15 21h4a2 2 0 002-2v-4"/></svg></div><span>Hasil Lab</span></div>
+          <div class="quick-item" onclick="go('asuransi')"><div class="qicon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/></svg></div><span>Asuransi</span></div>
+        </div>
+
+        <div class="section-head"><h2>Janji Temu Mendatang</h2><a id="apptSeeAllLink" onclick="go('apptlist')" style="cursor:pointer;">Lihat Semua</a></div>
+        <div id="apptSection"></div>
+
+        <div class="tip-card">
+          <svg class="icon" viewBox="0 0 24 24" style="color:var(--primary)"><path d="M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/><path d="M10 21h4"/></svg>
+          <p><b>Tips Sehat Hari Ini</b>Minum air putih minimal 8 gelas sehari untuk menjaga stamina tubuh Anda.</p>
+        </div>
+        <div style="height:16px;"></div>
+      </div>
+      <div class="tabbar">
+        <div class="tab active" onclick="go('dashboard')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></div>
+        <div class="tab" onclick="go('menu')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Poliklinik</span></div>
+        <div class="tab" onclick="go('profile')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg><span>Profil</span></div>
+        <div class="tab" onclick="go('settings')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18 6l-1.5 1.5M7.5 16.5L6 18M18 18l-1.5-1.5M7.5 7.5L6 6"/></svg><span>Pengaturan</span></div>
+      </div>
+    </section>
+
+    <!-- 5. MENU / POLIKLINIK -->
+    <section class="screen" id="s-menu">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Poliklinik</h1></div>
+        <div class="chip-row" id="chipRow">
+          <div class="chip active" data-cat="Semua" onclick="filterPoli(this)">Semua</div><div class="chip" data-cat="Umum" onclick="filterPoli(this)">Umum</div><div class="chip" data-cat="Spesialis" onclick="filterPoli(this)">Spesialis</div><div class="chip" data-cat="Gigi" onclick="filterPoli(this)">Gigi</div><div class="chip" data-cat="Anak" onclick="filterPoli(this)">Anak</div>
+        </div>
+        <div class="poli-list" id="poliListItems">
+          <button class="poli-item" data-cat="Umum" data-poli="umum" onclick="openPoliDoctors('umum')">
+            <div class="poli-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M8 19a4 4 0 01-4-4V6a2 2 0 012-2h1"/><path d="M11 4h1a2 2 0 012 2v3a4 4 0 004 4h1a2 2 0 012 2 3 3 0 01-3 3"/><circle cx="6" cy="16" r="1.6"/></svg></div>
+            <div class="poli-info"><b>Poli Umum</b><span>2 dokter tersedia hari ini</span></div>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button class="poli-item" data-cat="Spesialis" data-poli="dalam" onclick="openPoliDoctors('dalam')">
+            <div class="poli-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg></div>
+            <div class="poli-info"><b>Poli Penyakit Dalam</b><span>6 dokter tersedia hari ini</span></div>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button class="poli-item" data-cat="Anak" data-poli="anak" onclick="openPoliDoctors('anak')">
+            <div class="poli-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21s7-4.6 7-9.5V6l-7-3-7 3v5.5C5 16.4 12 21 12 21z"/></svg></div>
+            <div class="poli-info"><b>Poli Anak</b><span>4 dokter tersedia hari ini</span></div>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button class="poli-item" data-cat="Gigi" data-poli="gigi" onclick="openPoliDoctors('gigi')">
+            <div class="poli-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M8 3v6a4 4 0 008 0V3"/><path d="M12 13v8M9 21h6"/></svg></div>
+            <div class="poli-info"><b>Poli Gigi & Mulut</b><span>3 dokter tersedia hari ini</span></div>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button class="poli-item" data-cat="Spesialis" data-poli="jantung" onclick="openPoliDoctors('jantung')">
+            <div class="poli-icon"><svg class="icon" viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-10-9.5C.4 7.9 2.6 4 6.5 4 8.8 4 10.8 5.2 12 7c1.2-1.8 3.2-3 5.5-3 3.9 0 6.1 3.9 4.5 7.5C19.5 16.4 12 21 12 21z"/></svg></div>
+            <div class="poli-info"><b>Poli Jantung</b><span>2 dokter tersedia hari ini</span></div>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+          <button class="poli-item" data-cat="Spesialis" data-poli="mata" onclick="openPoliDoctors('mata')">
+            <div class="poli-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+            <div class="poli-info"><b>Poli Mata</b><span>3 dokter tersedia hari ini</span></div>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="tabbar">
+        <div class="tab" onclick="go('dashboard')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></div>
+        <div class="tab active"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Poliklinik</span></div>
+        <div class="tab" onclick="go('profile')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg><span>Profil</span></div>
+        <div class="tab" onclick="go('settings')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18 6l-1.5 1.5M7.5 16.5L6 18M18 18l-1.5-1.5M7.5 7.5L6 6"/></svg><span>Pengaturan</span></div>
+      </div>
+    </section>
+
+    <!-- 5b. DOCTOR LIST -->
+    <section class="screen" id="s-doctorlist">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1 id="doctorListTitle">Poliklinik</h1></div>
+        <div class="poli-list" id="doctorListItems"></div>
+      </div>
+      <div class="tabbar">
+        <div class="tab" onclick="go('dashboard')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></div>
+        <div class="tab active"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Poliklinik</span></div>
+        <div class="tab" onclick="go('profile')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg><span>Profil</span></div>
+        <div class="tab" onclick="go('settings')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18 6l-1.5 1.5M7.5 16.5L6 18M18 18l-1.5-1.5M7.5 7.5L6 6"/></svg><span>Pengaturan</span></div>
+      </div>
+    </section>
+
+    <!-- 6. DETAIL -->
+    <section class="screen" id="s-detail">
+      <div class="scroll">
+        <div class="detail-hero">
+          <div class="toast" id="detailToast"></div>
+          <div class="back-btn" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div>
+        </div>
+        <div class="detail-card">
+          <div class="detail-avatar"><svg class="icon-lg" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg></div>
+          <b id="detName">dr. Bagas Wirawan, Sp.PD</b>
+          <div class="spec" id="detSpec">Spesialis Penyakit Dalam · RS MEDICARE Pusat</div>
+          <div class="stars">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17l-6.2 3.7 1.6-6.9L2 9.1l7-.7z"/></svg>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17l-6.2 3.7 1.6-6.9L2 9.1l7-.7z"/></svg>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17l-6.2 3.7 1.6-6.9L2 9.1l7-.7z"/></svg>
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17l-6.2 3.7 1.6-6.9L2 9.1l7-.7z"/></svg>
+            <span id="detRatingText">4.9 (238 ulasan)</span>
+          </div>
+        </div>
+        <div class="detail-body">
+          <h3>Tentang Dokter</h3>
+          <p id="detDesc">Berpengalaman lebih dari 12 tahun menangani gangguan metabolik, diabetes, dan hipertensi. Menerima konsultasi tatap muka maupun daring.</p>
+          <div id="scheduleSection">
+            <h3>Jadwal Praktik — Pilih Hari</h3>
+            <div class="schedule-row" id="scheduleRow"></div>
+            <div id="slotWrap" style="display:none;">
+              <h3>Pilih Jam</h3>
+              <div class="slot-grid" id="slotGrid"></div>
+              <div class="slot-hint" id="slotHint">Pilih hari terlebih dahulu untuk melihat jam tersedia.</div>
+            </div>
+          </div>
+          <div id="apptSummarySection" style="display:none;">
+            <h3>Jadwal Janji Temu Anda</h3>
+            <div class="appt-meta" id="apptSummaryMeta" style="margin:0 0 4px;padding-top:0;border-top:none;"></div>
+          </div>
+          <h3>Lokasi</h3>
+          <p style="display:flex;align-items:center;gap:6px;margin-bottom:0;"><svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--primary)"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg><span id="detLocation">Lantai 2, Gedung A — RS MEDICARE Pusat</span></p>
+        </div>
+      </div>
+      <div class="sticky-bottom">
+        <button class="btn-primary btn-accent" id="bookBtn" disabled onclick="bookAppointment()">Buat Janji Temu</button>
+        <button class="btn-primary" id="cancelBtn" style="display:none;background:var(--accent-dark);" onclick="cancelAppointment()">Batalkan Janji</button>
+      </div>
+    </section>
+
+    <!-- 6a. DAFTAR JANJI TEMU MENDATANG -->
+    <section class="screen" id="s-apptlist">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Janji Temu Mendatang</h1></div>
+        <div id="apptListItems" style="padding:8px 0 20px;display:flex;flex-direction:column;gap:14px;"></div>
+        <div style="height:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 6b. HASIL LAB -->
+    <section class="screen" id="s-hasillab">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Hasil Lab</h1></div>
+        <div class="history-item">
+          <div class="h-top"><b>Panel Darah Lengkap</b><span class="h-date">02 Jun 2026</span></div>
+          <p>Hemoglobin, leukosit, trombosit, dan hematokrit dalam batas normal.</p>
+          <span class="tag-pill" style="color:var(--primary);background:var(--primary-light);">Normal</span>
+        </div>
+        <div class="history-item">
+          <div class="h-top"><b>Gula Darah Puasa</b><span class="h-date">02 Jun 2026</span></div>
+          <p>Hasil 98 mg/dL — dalam rentang normal (70–100 mg/dL).</p>
+          <span class="tag-pill" style="color:var(--primary);background:var(--primary-light);">Normal</span>
+        </div>
+        <div class="history-item">
+          <div class="h-top"><b>Profil Lipid</b><span class="h-date">10 Jan 2026</span></div>
+          <p>Kolesterol total sedikit di atas normal, disarankan kontrol pola makan.</p>
+          <span class="tag-pill" style="color:var(--accent-dark);background:#FFE9E5;">Perlu Perhatian</span>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 7. PROFIL -->
+    <section class="screen" id="s-profile">
+      <div class="scroll">
+        <div class="profile-hero">
+          <div class="profile-avatar-row">
+            <div class="profile-avatar" id="profileAvatar">AL</div>
+            <div><div class="profile-name" id="profileName">Ayu Lestari</div><div class="profile-id" id="profileIdText">ID Pasien: RS-2026-08841</div></div>
+          </div>
+          <div class="bell-btn" style="background:rgba(255,255,255,.18);border:none;color:#fff;" onclick="go('settings')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18 6l-1.5 1.5M7.5 16.5L6 18M18 18l-1.5-1.5M7.5 7.5L6 6"/></svg></div>
+        </div>
+        <div class="menu-list">
+          <button class="menu-row" onclick="go('datadiri')"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg></div><span>Data Diri</span><svg class="icon-sm arrow" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+          <button class="menu-row" onclick="go('riwayat')"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/></svg></div><span>Riwayat Medis</span><svg class="icon-sm arrow" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+          <button class="menu-row" onclick="go('asuransi')"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/></svg></div><span>Asuransi & BPJS</span><svg class="icon-sm arrow" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+          <button class="menu-row" onclick="go('pembayaran')"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div><span>Metode Pembayaran</span><svg class="icon-sm arrow" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+          <button class="menu-row" onclick="go('bantuan')"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div><span>Pusat Bantuan</span><svg class="icon-sm arrow" viewBox="0 0 24 24"><path d="M9 18l6-6-6-6"/></svg></button>
+        </div>
+        <div class="logout-row"><button onclick="logoutUser()"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>Keluar Akun</button></div>
+        <div style="height:14px;"></div>
+      </div>
+      <div class="tabbar">
+        <div class="tab" onclick="go('dashboard')"><svg class="icon" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg><span>Home</span></div>
+        <div class="tab" onclick="go('menu')"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Poliklinik</span></div>
+        <div class="tab active"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg><span>Profil</span></div>
+        <div class="tab" onclick="go('settings')"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18 6l-1.5 1.5M7.5 16.5L6 18M18 18l-1.5-1.5M7.5 7.5L6 6"/></svg><span>Pengaturan</span></div>
+      </div>
+    </section>
+
+    <!-- 7a. DATA DIRI -->
+    <section class="screen" id="s-datadiri">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Data Diri</h1></div>
+        <div class="info-card">
+          <div class="info-row"><span class="lbl">Nama Lengkap</span><span class="val" id="ddName">Ayu Lestari</span></div>
+          <div class="info-row"><span class="lbl">Email</span><span class="val" id="ddEmail">ayu@medicare.id</span></div>
+          <div class="info-row"><span class="lbl">No. Telepon</span><span class="val" id="ddPhone">08xx xxxx xxxx</span></div>
+          <div class="info-row"><span class="lbl">ID Pasien</span><span class="val" id="ddId">RS-2026-08841</span></div>
+          <div class="info-row"><span class="lbl">Jenis Kelamin</span><span class="val">Perempuan</span></div>
+          <div class="info-row"><span class="lbl">Tanggal Lahir</span><span class="val">-</span></div>
+          <div class="info-row"><span class="lbl">Golongan Darah</span><span class="val">O</span></div>
+          <div class="info-row"><span class="lbl">Alamat</span><span class="val">Depok, Jawa Barat</span></div>
+        </div>
+        <div style="padding:0 20px 20px;"><button class="btn-ghost">Edit Data Diri</button></div>
+      </div>
+    </section>
+
+    <!-- 7b. RIWAYAT MEDIS -->
+    <section class="screen" id="s-riwayat">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Riwayat Medis</h1></div>
+        <div class="history-item">
+          <div class="h-top"><b>Konsultasi Umum</b><span class="h-date">02 Jun 2026</span></div>
+          <p>dr. Bagas Wirawan, Sp.PD — Keluhan pusing dan tekanan darah tinggi. Diberikan resep obat penurun tekanan darah.</p>
+          <span class="tag-pill">Poli Penyakit Dalam</span>
+        </div>
+        <div class="history-item">
+          <div class="h-top"><b>Pemeriksaan Gigi</b><span class="h-date">18 Apr 2026</span></div>
+          <p>drg. Salsa Amelia — Pembersihan karang gigi rutin. Tidak ditemukan kelainan berarti.</p>
+          <span class="tag-pill">Poli Gigi & Mulut</span>
+        </div>
+        <div class="history-item">
+          <div class="h-top"><b>Cek Kesehatan Umum</b><span class="h-date">10 Jan 2026</span></div>
+          <p>dr. Rizal Pratama — Medical check-up tahunan. Hasil laboratorium dalam batas normal.</p>
+          <span class="tag-pill">Poli Umum</span>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 7c. ASURANSI & BPJS -->
+    <section class="screen" id="s-asuransi">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Asuransi & BPJS</h1></div>
+        <div class="bpjs-banner">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--primary)"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+          <p>Pastikan data BPJS/asuransi Anda aktif agar proses klaim di RS MEDICARE berjalan lancar.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-row"><span class="lbl">Status BPJS Kesehatan</span><span class="val" style="color:var(--primary);">Aktif</span></div>
+          <div class="info-row"><span class="lbl">No. BPJS</span><span class="val">0001 2345 6789</span></div>
+          <div class="info-row"><span class="lbl">Kelas Perawatan</span><span class="val">Kelas I</span></div>
+          <div class="info-row"><span class="lbl">Faskes Tingkat 1</span><span class="val">Klinik MEDICARE Depok</span></div>
+        </div>
+        <div class="sub-title">Asuransi Tambahan</div>
+        <div class="pay-card">
+          <div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 3l7 3v6c0 5-3.5 8-7 9-3.5-1-7-4-7-9V6z"/></svg></div>
+          <div style="flex:1;"><b>Prudential Health Plus</b><span>No. Polis: PRU-88231190</span></div>
+        </div>
+        <button class="add-card-btn">+ Tambah Asuransi Lain</button>
+        <div style="height:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 7d. METODE PEMBAYARAN -->
+    <section class="screen" id="s-pembayaran">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Metode Pembayaran</h1></div>
+        <div class="sub-title">Kartu Tersimpan</div>
+        <div class="pay-card">
+          <div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+          <div style="flex:1;"><b>Visa •••• 4821</b><span>Berlaku hingga 08/28</span></div>
+          <span class="tag-pill">Utama</span>
+        </div>
+        <div class="pay-card">
+          <div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
+          <div style="flex:1;"><b>Mastercard •••• 1190</b><span>Berlaku hingga 02/27</span></div>
+        </div>
+        <div class="sub-title">Dompet Digital</div>
+        <div class="pay-card">
+          <div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg></div>
+          <div style="flex:1;"><b>GoPay</b><span>Terhubung — 0812xxxx991</span></div>
+        </div>
+        <button class="add-card-btn">+ Tambah Metode Pembayaran</button>
+        <div style="height:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 7e. PUSAT BANTUAN -->
+    <section class="screen" id="s-bantuan">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Pusat Bantuan</h1></div>
+        <div class="contact-card">
+          <div class="micon"><svg class="icon" viewBox="0 0 24 24" style="stroke:#fff"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div>
+          <div><b>Live Chat CS MEDICARE</b><span>Rata-rata respon 3 menit</span></div>
+        </div>
+        <div class="sub-title">Pertanyaan Umum</div>
+        <div class="help-item"><b>Bagaimana cara membatalkan janji temu?</b><p>Buka menu Janji Temu Mendatang di Home, lalu pilih Lihat Detail dan tekan Batalkan Janji.</p></div>
+        <div class="help-item"><b>Apakah bisa konsultasi daring?</b><p>Beberapa dokter menyediakan opsi konsultasi daring. Cek jadwal dokter pada halaman detail dokter.</p></div>
+        <div class="help-item"><b>Bagaimana klaim BPJS di MEDICARE?</b><p>Pastikan status BPJS Anda aktif pada menu Asuransi & BPJS, lalu tunjukkan kartu saat pendaftaran.</p></div>
+        <div class="sub-title">Hubungi Kami</div>
+        <div class="info-card">
+          <div class="info-row"><span class="lbl">Telepon IGD</span><span class="val">119 / (021) 555-0142</span></div>
+          <div class="info-row"><span class="lbl">Email Bantuan</span><span class="val">bantuan@medicare.id</span></div>
+          <div class="info-row"><span class="lbl">Jam Layanan CS</span><span class="val">24 Jam</span></div>
+        </div>
+        <div style="height:10px;"></div>
+      </div>
+    </section>
+
+    <!-- 8. SETTINGS -->
+    <section class="screen" id="s-settings">
+      <div class="scroll">
+        <div class="page-head"><div class="back-btn" style="background:var(--primary-light);color:var(--primary);" onclick="goBack()"><svg class="icon" viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg></div><h1>Pengaturan</h1></div>
+
+        <div class="settings-group">
+          <h3>Preferensi</h3>
+          <div class="settings-card">
+            <div class="settings-row"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0112 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 004 0"/></svg></div><span>Notifikasi</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 119.5 4a6.5 6.5 0 0010.5 10.5z"/></svg></div><span>Mode Gelap</span><div class="toggle" id="darkToggle" onclick="toggleDark()"></div></div>
+            <div class="settings-row"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 2.5 15.3 0 18M12 3c-2.5 2.7-2.5 15.3 0 18"/></svg></div><span>Bahasa</span><span style="flex:none;font-size:12px;color:var(--text-soft);">Indonesia</span></div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h3>Keamanan</h3>
+          <div class="settings-card">
+            <div class="settings-row"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg></div><span>Login Biometrik</span><div class="toggle on" onclick="this.classList.toggle('on')"></div></div>
+            <div class="settings-row"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div><span>Kebijakan Privasi</span><svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg></div>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h3>Lainnya</h3>
+          <div class="settings-card">
+            <div class="settings-row"><div class="micon"><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg></div><span>Tentang Aplikasi</span><svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg></div>
+          </div>
+        </div>
+        <div class="settings-version">MEDICARE versi 1.0.0</div>
+        <div style="height:20px;"></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+</div>
+
+<div class="demo-hint">Klik tombol, kartu, atau ikon di dalam layar untuk berpindah antar halaman — meniru alur prototype interaktif di Figma. Titik di atas menandai 8 layar wajib sesuai ketentuan tugas. Gunakan toolbar di atas untuk Undo/Redo navigasi atau memperbesar tampilan.</div>
+
+<script>
+  const order = ['splash','login','register','dashboard','menu','detail','profile','settings'];
+  const labels = {
+    splash:'Splash Screen', login:'Login', register:'Registrasi', dashboard:'Dashboard / Home',
+    menu:'Halaman Menu (Poliklinik)', detail:'Detail Informasi', profile:'Profil Pengguna', settings:'Settings',
+    datadiri:'Data Diri', riwayat:'Riwayat Medis', asuransi:'Asuransi & BPJS',
+    pembayaran:'Metode Pembayaran', bantuan:'Pusat Bantuan', doctorlist:'Daftar Dokter', hasillab:'Hasil Lab',
+    apptlist:'Janji Temu Mendatang'
+  };
+  const authRequired = ['dashboard','menu','detail','profile','settings','datadiri','riwayat','asuransi','pembayaran','bantuan','doctorlist','hasillab','apptlist'];
+  let history = ['splash'];
+  let redoStack = [];
+  const visited = new Set(['splash']);
+  const dotsEl = document.getElementById('dots');
+  order.forEach((id,i)=>{
+    const d = document.createElement('button');
+    d.className = 'dot' + (i===0?' active':'');
+    d.title = labels[id];
+    d.onclick = ()=>go(id);
+    dotsEl.appendChild(d);
+  });
+
+  // ---------------- AUTH STORE ----------------
+  const accounts = [
+    { name:'Ayu Lestari', email:'ayu@medicare.id', phone:'0812 3456 991', password:'sehat123', id:'RS-2026-08841', appointments:[] }
+  ];
+  let currentUser = null;
+
+  function initials(name){
+    return name.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+  }
+  function genPatientId(){
+    const n = Math.floor(10000 + Math.random()*89999);
+    return 'RS-2026-' + n;
+  }
+
+  function render(){
+    const current = history[history.length-1];
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    document.getElementById('s-'+current).classList.add('active');
+    if(order.includes(current)){
+      document.getElementById('screenLabel').textContent = (order.indexOf(current)+1)+' / 8 — '+labels[current];
+    } else {
+      document.getElementById('screenLabel').textContent = 'Halaman Tambahan — '+labels[current];
+    }
+    document.querySelectorAll('.dot').forEach((d,i)=>{
+      d.classList.toggle('active', order[i]===current);
+      d.classList.toggle('visited', visited.has(order[i]));
+    });
+    document.getElementById('undoBtn').disabled = history.length<=1;
+    document.getElementById('redoBtn').disabled = redoStack.length===0;
+  }
+  function go(id){
+    if(authRequired.includes(id) && !currentUser){
+      id = 'login';
+    }
+    if(history[history.length-1] !== id){
+      history.push(id);
+      redoStack = []; // new navigation invalidates redo path
+    }
+    visited.add(id);
+    if(id==='dashboard'){ updateGreeting(); renderAppointment(); }
+    if(id==='menu'){ syncPoliCounts(); }
+    if(id==='apptlist'){ renderApptList(); }
+    render();
+  }
+  function goBack(){ undo(); }
+  function undo(){
+    if(history.length>1){
+      redoStack.push(history.pop());
+      render();
+    }
+  }
+  function redo(){
+    if(redoStack.length>0){
+      history.push(redoStack.pop());
+      visited.add(history[history.length-1]);
+      render();
+    }
+  }
+  function toggleDark(){
+    const phone = document.getElementById('phone');
+    const isDark = phone.getAttribute('data-theme') === 'dark';
+    phone.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    document.getElementById('darkToggle').classList.toggle('on', !isDark);
+  }
+
+  // ---------------- REGISTER / LOGIN / LOGOUT ----------------
+  function registerUser(){
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim().toLowerCase();
+    const phone = document.getElementById('regPhone').value.trim();
+    const password = document.getElementById('regPassword').value;
+    const agree = document.getElementById('regAgree').checked;
+    const errEl = document.getElementById('regError');
+
+    if(!name || !email || !phone || !password){
+      errEl.textContent = 'Mohon lengkapi semua kolom.'; return;
+    }
+    if(!/^\S+@\S+\.\S+$/.test(email)){
+      errEl.textContent = 'Format email tidak valid.'; return;
+    }
+    if(password.length < 8){
+      errEl.textContent = 'Kata sandi minimal 8 karakter.'; return;
+    }
+    if(!agree){
+      errEl.textContent = 'Anda harus menyetujui Syarat & Ketentuan.'; return;
+    }
+    if(accounts.some(a=>a.email===email)){
+      errEl.textContent = 'Email sudah terdaftar. Silakan masuk.'; return;
+    }
+    errEl.textContent = '';
+    accounts.push({ name, email, phone, password, id: genPatientId(), appointments:[] });
+
+    // clear form
+    document.getElementById('regName').value = '';
+    document.getElementById('regPhone').value = '';
+    document.getElementById('regPassword').value = '';
+    document.getElementById('regAgree').checked = false;
+
+    // prefill login + toast
+    document.getElementById('loginEmail').value = email;
+    document.getElementById('regEmail').value = '';
+    showToast('loginToast', 'Akun berhasil dibuat! Silakan masuk.');
+    go('login');
+  }
+
+  function loginUser(){
+    const email = document.getElementById('loginEmail').value.trim().toLowerCase();
+    const password = document.getElementById('loginPassword').value;
+    const errEl = document.getElementById('loginError');
+    const found = accounts.find(a=>a.email===email && a.password===password);
+    if(!found){
+      errEl.textContent = 'Email atau kata sandi salah, atau akun belum terdaftar.';
+      document.getElementById('loginEmail').classList.add('err');
+      document.getElementById('loginPassword').classList.add('err');
+      return;
+    }
+    errEl.textContent = '';
+    document.getElementById('loginEmail').classList.remove('err');
+    document.getElementById('loginPassword').classList.remove('err');
+    currentUser = found;
+    document.getElementById('loginPassword').value = '';
+    updateUserUI();
+    go('dashboard');
+  }
+
+  function logoutUser(){
+    currentUser = null;
+    document.getElementById('loginEmail').value = '';
+    document.getElementById('loginPassword').value = '';
+    go('login');
+  }
+
+  function callIGD(){
+    showToast('dashToast', '📞 Menghubungi IGD — 119 / (021) 555-0142');
+  }
+
+  function showToast(id, msg){
+    const t = document.getElementById(id);
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(()=>t.classList.remove('show'), 3200);
+  }
+
+  // ---------------- DYNAMIC USER UI ----------------
+  function updateUserUI(){
+    if(!currentUser) return;
+    document.getElementById('greetName').textContent = currentUser.name;
+    document.getElementById('profileName').textContent = currentUser.name;
+    document.getElementById('profileAvatar').textContent = initials(currentUser.name);
+    document.getElementById('profileIdText').textContent = 'ID Pasien: ' + currentUser.id;
+    document.getElementById('ddName').textContent = currentUser.name;
+    document.getElementById('ddEmail').textContent = currentUser.email;
+    document.getElementById('ddPhone').textContent = currentUser.phone;
+    document.getElementById('ddId').textContent = currentUser.id;
+    updateGreeting();
+    renderAppointment();
+  }
+
+  function updateGreeting(){
+    const h = new Date().getHours();
+    let label = 'Selamat malam';
+    if(h>=4 && h<11) label = 'Selamat pagi';
+    else if(h>=11 && h<15) label = 'Selamat siang';
+    else if(h>=15 && h<18) label = 'Selamat sore';
+    document.getElementById('greetLabel').textContent = label + ' 👋';
+  }
+
+  // ---------------- DATE HELPERS ----------------
+  const BULAN_ID = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  function formatDateID(d){
+    return d.getDate() + ' ' + BULAN_ID[d.getMonth()] + ' ' + d.getFullYear();
+  }
+  function nextDateForWeekday(dayNum){
+    const today = new Date();
+    const todayNum = today.getDay(); // 0=Sun..6=Sat
+    let diff = dayNum - todayNum;
+    if(diff < 0) diff += 7;
+    const result = new Date(today);
+    result.setDate(today.getDate() + diff);
+    return result;
+  }
+
+  // ---------------- POLIKLINIK & DOKTER DATA ----------------
+  const doctorsByPoli = {
+    umum: { title:'Poli Umum', doctors:[
+      { name:'dr. Siti Rahma', spec:'Dokter Umum · RS MEDICARE Pusat', rating:4.7, reviews:164,
+        desc:'Menangani keluhan kesehatan umum sehari-hari, demam, flu, dan pemeriksaan rutin.',
+        location:'Lantai 1, Gedung A — RS MEDICARE Pusat',
+        schedule:[{day:'Senin',dayNum:1,start:8,end:14},{day:'Selasa',dayNum:2,start:8,end:14},{day:'Kamis',dayNum:4,start:8,end:14}] },
+      { name:'dr. Bimo Aditya', spec:'Dokter Umum · RS MEDICARE Pusat', rating:4.6, reviews:98,
+        desc:'Berpengalaman dalam penanganan kesehatan keluarga dan konsultasi umum.',
+        location:'Lantai 1, Gedung A — RS MEDICARE Pusat',
+        schedule:[{day:'Rabu',dayNum:3,start:13,end:18},{day:'Jumat',dayNum:5,start:13,end:18}] }
+    ]},
+    dalam: { title:'Poli Penyakit Dalam', doctors:[
+      { name:'dr. Bagas Wirawan, Sp.PD', spec:'Spesialis Penyakit Dalam · RS MEDICARE Pusat', rating:4.9, reviews:238,
+        desc:'Berpengalaman lebih dari 12 tahun menangani gangguan metabolik, diabetes, dan hipertensi. Menerima konsultasi tatap muka maupun daring.',
+        location:'Lantai 2, Gedung A — RS MEDICARE Pusat',
+        schedule:[{day:'Senin',dayNum:1,start:8,end:12},{day:'Rabu',dayNum:3,start:8,end:12},{day:'Jumat',dayNum:5,start:13,end:17}] },
+      { name:'dr. Melati Kusuma, Sp.PD', spec:'Spesialis Penyakit Dalam · RS MEDICARE Pusat', rating:4.8, reviews:151,
+        desc:'Fokus pada penanganan gangguan pencernaan, tiroid, dan penyakit dalam umum.',
+        location:'Lantai 2, Gedung A — RS MEDICARE Pusat',
+        schedule:[{day:'Selasa',dayNum:2,start:9,end:13},{day:'Kamis',dayNum:4,start:9,end:13}] }
+    ]},
+    anak: { title:'Poli Anak', doctors:[
+      { name:'dr. Farah Anindita, Sp.A', spec:'Spesialis Anak · RS MEDICARE Pusat', rating:4.9, reviews:210,
+        desc:'Menangani tumbuh kembang anak, imunisasi, dan keluhan kesehatan anak lainnya.',
+        location:'Lantai 3, Gedung B — RS MEDICARE Pusat',
+        schedule:[{day:'Senin',dayNum:1,start:9,end:13},{day:'Kamis',dayNum:4,start:9,end:13}] },
+      { name:'dr. Yoga Saputra, Sp.A', spec:'Spesialis Anak · RS MEDICARE Pusat', rating:4.7, reviews:132,
+        desc:'Berpengalaman menangani alergi anak dan gangguan nutrisi pada balita.',
+        location:'Lantai 3, Gedung B — RS MEDICARE Pusat',
+        schedule:[{day:'Selasa',dayNum:2,start:8,end:12},{day:'Jumat',dayNum:5,start:8,end:12}] }
+    ]},
+    gigi: { title:'Poli Gigi & Mulut', doctors:[
+      { name:'drg. Salsa Amelia', spec:'Dokter Gigi · RS MEDICARE Pusat', rating:4.8, reviews:176,
+        desc:'Melayani perawatan gigi umum, pembersihan karang gigi, dan penambalan.',
+        location:'Lantai 1, Gedung C — RS MEDICARE Pusat',
+        schedule:[{day:'Rabu',dayNum:3,start:10,end:15},{day:'Sabtu',dayNum:6,start:9,end:12}] },
+      { name:'drg. Andra Wibowo, Sp.Ort', spec:'Spesialis Ortodonti · RS MEDICARE Pusat', rating:4.9, reviews:94,
+        desc:'Spesialis pemasangan dan perawatan kawat gigi (behel).',
+        location:'Lantai 1, Gedung C — RS MEDICARE Pusat',
+        schedule:[{day:'Senin',dayNum:1,start:13,end:17},{day:'Kamis',dayNum:4,start:13,end:17}] }
+    ]},
+    jantung: { title:'Poli Jantung', doctors:[
+      { name:'dr. Hendra Kusnadi, Sp.JP', spec:'Spesialis Jantung & Pembuluh Darah · RS MEDICARE Pusat', rating:4.9, reviews:187,
+        desc:'Berpengalaman menangani hipertensi, aritmia, dan penyakit jantung koroner.',
+        location:'Lantai 4, Gedung A — RS MEDICARE Pusat',
+        schedule:[{day:'Selasa',dayNum:2,start:8,end:11},{day:'Jumat',dayNum:5,start:8,end:11}] }
+    ]},
+    mata: { title:'Poli Mata', doctors:[
+      { name:'dr. Nadia Putri, Sp.M', spec:'Spesialis Mata · RS MEDICARE Pusat', rating:4.8, reviews:142,
+        desc:'Menangani gangguan refraksi, katarak, dan pemeriksaan kesehatan mata rutin.',
+        location:'Lantai 2, Gedung B — RS MEDICARE Pusat',
+        schedule:[{day:'Senin',dayNum:1,start:8,end:11},{day:'Rabu',dayNum:3,start:8,end:11},{day:'Jumat',dayNum:5,start:8,end:11}] }
+    ]}
+  };
+  let currentDoctor = null;
+
+  function syncPoliCounts(){
+    document.querySelectorAll('#poliListItems .poli-item[data-poli]').forEach(btn => {
+      const key = btn.dataset.poli;
+      const poli = doctorsByPoli[key];
+      if(!poli) return;
+      const n = poli.doctors.length;
+      btn.querySelector('.poli-info span').textContent = n + ' dokter tersedia hari ini';
+    });
+  }
+
+  function filterPoli(chipEl){
+    document.querySelectorAll('#chipRow .chip').forEach(c=>c.classList.remove('active'));
+    chipEl.classList.add('active');
+    const cat = chipEl.dataset.cat;
+    document.querySelectorAll('#poliListItems .poli-item').forEach(item=>{
+      const show = (cat==='Semua') || (item.dataset.cat===cat);
+      item.style.display = show ? 'flex' : 'none';
+    });
+  }
+
+  function openPoliDoctors(key){
+    const poli = doctorsByPoli[key];
+    if(!poli) return;
+    document.getElementById('doctorListTitle').textContent = poli.title;
+    const wrap = document.getElementById('doctorListItems');
+    wrap.innerHTML = poli.doctors.map(doc => `
+      <button class="poli-item" onclick='openDoctorDetail(${JSON.stringify(JSON.stringify(doc))})'>
+        <div class="poli-icon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg></div>
+        <div class="poli-info"><b>${doc.name}</b><span>⭐ ${doc.rating} (${doc.reviews} ulasan)</span></div>
+        <svg class="icon icon-sm" viewBox="0 0 24 24" style="color:var(--text-soft)"><path d="M9 18l6-6-6-6"/></svg>
+      </button>`).join('');
+    go('doctorlist');
+  }
+
+  function openDoctorDetail(docJson){
+    const doc = JSON.parse(docJson);
+    currentDoctor = doc;
+    renderDetailScreen('booking');
+    go('detail');
+  }
+
+  let viewingApptId = null;
+  function renderDetailScreen(mode, appt){
+    if(!currentDoctor) return;
+    document.getElementById('detName').textContent = currentDoctor.name;
+    document.getElementById('detSpec').textContent = currentDoctor.spec;
+    document.getElementById('detRatingText').textContent = currentDoctor.rating + ' (' + currentDoctor.reviews + ' ulasan)';
+    document.getElementById('detDesc').textContent = currentDoctor.desc;
+    document.getElementById('detLocation').textContent = currentDoctor.location;
+
+    const isViewingAppt = mode === 'view' && appt;
+    viewingApptId = isViewingAppt ? appt.id : null;
+
+    document.getElementById('scheduleSection').style.display = isViewingAppt ? 'none' : 'block';
+    document.getElementById('apptSummarySection').style.display = isViewingAppt ? 'block' : 'none';
+    document.getElementById('bookBtn').style.display = isViewingAppt ? 'none' : 'block';
+    document.getElementById('cancelBtn').style.display = isViewingAppt ? 'block' : 'none';
+
+    if(isViewingAppt){
+      document.getElementById('apptSummaryMeta').innerHTML = `
+        <div><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg> ${appt.dateStr}</div>
+        <div><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg> ${appt.time} WIB</div>`;
+      return;
+    }
+
+    const row = document.getElementById('scheduleRow');
+    const dayAbbr = {Senin:'Sen',Selasa:'Sel',Rabu:'Rab',Kamis:'Kam',Jumat:'Jum',Sabtu:'Sab',Minggu:'Min'};
+    row.innerHTML = currentDoctor.schedule.map(s => `
+      <div class="schedule-chip" data-day="${s.day}" data-daynum="${s.dayNum}" data-start="${s.start}" data-end="${s.end}" onclick="selectDay(this)">${dayAbbr[s.day]} ${String(s.start).padStart(2,'0')}–${String(s.end).padStart(2,'0')}</div>`).join('');
+
+    selectedDay = null; selectedTime = null;
+    document.getElementById('slotWrap').style.display = 'none';
+    document.getElementById('bookBtn').disabled = true;
+  }
+
+  // ---------------- SCHEDULE PICKER (DETAIL SCREEN) ----------------
+  let selectedDay = null, selectedTime = null;
+  function selectDay(el){
+    document.querySelectorAll('#scheduleRow .schedule-chip').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedDay = { day: el.dataset.day, dayNum: +el.dataset.daynum, start:+el.dataset.start, end:+el.dataset.end };
+    selectedTime = null;
+    document.getElementById('slotWrap').style.display = 'block';
+    const grid = document.getElementById('slotGrid');
+    grid.innerHTML = '';
+    for(let hr=selectedDay.start; hr<selectedDay.end; hr++){
+      [0,30].forEach(min=>{
+        const hh = String(hr).padStart(2,'0');
+        const mm = String(min).padStart(2,'0');
+        const time = hh+':'+mm;
+        const chip = document.createElement('div');
+        chip.className = 'slot-chip';
+        chip.textContent = time;
+        chip.onclick = ()=>selectSlot(chip, time);
+        grid.appendChild(chip);
+      });
+    }
+    document.getElementById('slotHint').textContent = 'Pilih jam yang tersedia pada hari ' + selectedDay.day + '.';
+    document.getElementById('bookBtn').disabled = true;
+  }
+  function selectSlot(el, time){
+    document.querySelectorAll('#slotGrid .slot-chip').forEach(c=>c.classList.remove('selected'));
+    el.classList.add('selected');
+    selectedTime = time;
+    document.getElementById('bookBtn').disabled = false;
+  }
+  function bookAppointment(){
+    if(!selectedDay || !selectedTime || !currentUser || !currentDoctor) return;
+    const dateObj = nextDateForWeekday(selectedDay.dayNum);
+    const dateStr = formatDateID(dateObj);
+
+    const clash = currentUser.appointments.some(a => a.dateStr === dateStr && a.time === selectedTime);
+    if(clash){
+      showToast('detailToast', 'Jadwal ini sudah terpakai oleh janji temu lain. Pilih hari/jam lain.');
+      return;
+    }
+
+    currentUser.appointments.push({
+      id: 'appt-' + Date.now() + '-' + Math.random().toString(36).slice(2,7),
+      doctor: currentDoctor.name,
+      spec: currentDoctor.spec.split(' · ')[0],
+      doctorRef: currentDoctor,
+      dateObj: dateObj,
+      dateStr: dateStr,
+      time: selectedTime
+    });
+    // reset picker state for next time
+    selectedDay = null; selectedTime = null;
+    document.querySelectorAll('#scheduleRow .schedule-chip').forEach(c=>c.classList.remove('selected'));
+    document.getElementById('slotWrap').style.display = 'none';
+    document.getElementById('bookBtn').disabled = true;
+    go('dashboard');
+  }
+
+  function upcomingSorted(){
+    return [...currentUser.appointments].sort((a,b)=> a.dateObj - b.dateObj);
+  }
+
+  function viewApptDetail(id){
+    if(!currentUser) return;
+    const appt = currentUser.appointments.find(a => a.id === id);
+    if(!appt) return;
+    currentDoctor = appt.doctorRef;
+    renderDetailScreen('view', appt);
+    go('detail');
+  }
+
+  function cancelAppointment(){
+    if(!currentUser || !viewingApptId) return;
+    currentUser.appointments = currentUser.appointments.filter(a => a.id !== viewingApptId);
+    viewingApptId = null;
+    go('dashboard');
+  }
+
+  function renderApptList(){
+    const wrap = document.getElementById('apptListItems');
+    if(!currentUser) return;
+    const items = upcomingSorted();
+    if(items.length === 0){
+      wrap.innerHTML = `
+        <div class="empty-card">
+          <div class="micon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
+          <b>Belum Ada Janji Temu</b>
+          <p>Anda belum memiliki jadwal konsultasi. Buat janji temu dengan dokter pilihan Anda sekarang.</p>
+          <button class="btn-primary btn-accent" style="width:auto;padding:11px 20px;" onclick="go('menu')">Buat Janji Temu</button>
+        </div>`;
+      return;
+    }
+    wrap.innerHTML = items.map(appt => `
+      <div class="appt-card">
+        <div class="appt-top">
+          <div class="avatar"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg></div>
+          <div class="appt-doc"><b>${appt.doctor}</b><span>${appt.spec}</span></div>
+        </div>
+        <div class="appt-meta">
+          <div><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg> ${appt.dateStr}</div>
+          <div><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg> ${appt.time} WIB</div>
+        </div>
+        <button class="btn-primary appt-cta" onclick="viewApptDetail('${appt.id}')">Lihat Detail</button>
+      </div>`).join('');
+  }
+
+  function renderAppointment(){
+    const wrap = document.getElementById('apptSection');
+    if(!currentUser) return;
+    const items = upcomingSorted();
+    document.getElementById('apptSeeAllLink').style.display = items.length > 0 ? 'inline' : 'none';
+    if(items.length === 0){
+      wrap.innerHTML = `
+        <div class="empty-card">
+          <div class="micon"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></div>
+          <b>Belum Ada Janji Temu</b>
+          <p>Anda belum memiliki jadwal konsultasi. Buat janji temu dengan dokter pilihan Anda sekarang.</p>
+          <button class="btn-primary btn-accent" style="width:auto;padding:11px 20px;" onclick="go('menu')">Buat Janji Temu</button>
+        </div>`;
+    } else {
+      const appt = items[0];
+      const moreNote = items.length > 1 ? `<div class="more-note">+${items.length-1} janji temu lainnya</div>` : '';
+      wrap.innerHTML = `
+        <div class="appt-card">
+          <div class="appt-top">
+            <div class="avatar"><svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4.5 5-6 8-6s6.5 1.5 8 6"/></svg></div>
+            <div class="appt-doc"><b>${appt.doctor}</b><span>${appt.spec}</span></div>
+          </div>
+          <div class="appt-meta">
+            <div><svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg> ${appt.dateStr}</div>
+            <div><svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg> ${appt.time} WIB</div>
+          </div>
+          ${moreNote}
+          <button class="btn-primary appt-cta" onclick="viewApptDetail('${appt.id}')">Lihat Detail</button>
+        </div>`;
+    }
+  }
+
+  // ---- Zoom controls ----
+  let zoom = 1;
+  const ZOOM_MIN = 0.6, ZOOM_MAX = 1.3, ZOOM_STEP = 0.1;
+  function applyZoom(){
+    document.getElementById('phone').style.transform = 'scale(' + zoom.toFixed(2) + ')';
+    document.getElementById('zoomLabel').textContent = Math.round(zoom*100) + '%';
+    document.getElementById('zoomInBtn').disabled = zoom >= ZOOM_MAX - 0.001;
+    document.getElementById('zoomOutBtn').disabled = zoom <= ZOOM_MIN + 0.001;
+  }
+  function zoomIn(){ zoom = Math.min(ZOOM_MAX, +(zoom + ZOOM_STEP).toFixed(2)); applyZoom(); }
+  function zoomOut(){ zoom = Math.max(ZOOM_MIN, +(zoom - ZOOM_STEP).toFixed(2)); applyZoom(); }
+  function zoomReset(){ zoom = 1; applyZoom(); }
+
+  document.addEventListener('keydown', (e)=>{
+    if((e.ctrlKey||e.metaKey) && e.key==='z'){ e.preventDefault(); undo(); }
+    else if((e.ctrlKey||e.metaKey) && (e.key==='y' || (e.shiftKey&&e.key==='Z'))){ e.preventDefault(); redo(); }
+    else if(e.key==='+' || e.key==='='){ zoomIn(); }
+    else if(e.key==='-'){ zoomOut(); }
+  });
+
+  render();
+  applyZoom();
+</script>
+</body>
+</html>
